@@ -51,6 +51,15 @@ type RouteBuilder struct {
 	apiVersion  string
 	dataType    *dataType
 	queryParams []QueryParam
+	skipCORS    bool
+}
+
+// SetCORS controls whether the route adds CORS response headers (enabled by default).
+// OPTIONS requests still return without calling the route handler.
+func (b RouteBuilder) SetCORS(enabled bool) RouteBuilder {
+	b.skipCORS = !enabled
+
+	return b
 }
 
 func (b RouteBuilder) SetApiVersion(v string) RouteBuilder {
@@ -126,9 +135,11 @@ func (b RouteBuilder) Build(router *mux.Router) {
 	}
 
 	handler := func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
-		w.Header().Set("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept, Authorization")
-		w.Header().Set("Access-Control-Allow-Methods", "DELETE, GET, POST, PUT, PATCH")
+		if !b.skipCORS {
+			w.Header().Set("Access-Control-Allow-Origin", "*")
+			w.Header().Set("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept, Authorization")
+			w.Header().Set("Access-Control-Allow-Methods", "DELETE, GET, POST, PUT, PATCH")
+		}
 
 		if r.Method == http.MethodOptions {
 			return
